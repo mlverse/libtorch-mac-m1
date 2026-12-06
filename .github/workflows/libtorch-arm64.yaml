@@ -7,13 +7,22 @@ on:
         type: string
         description: The name of the branch you want to build.
         required: true
+        default: v2.15.0
+      publish:
+        type: boolean
+        description: Publish validated archives to the LibTorch-for-R release.
+        default: false
 
 jobs:
   build:
-    runs-on: ["macos-latest"]
-    timeout-minutes: 120
+    runs-on: macos-15
+    timeout-minutes: 240
+    permissions:
+      contents: write
+    env:
+      PYTORCH_REF: ${{ inputs.branch }}
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -23,7 +32,7 @@ jobs:
           cmake-version: "3.30.5"
       - name: Clone
         run: |
-          git clone -b ${{ github.event.inputs.branch }} --recurse-submodule https://github.com/pytorch/pytorch.git
+          git clone -b "$PYTORCH_REF" --recurse-submodules https://github.com/pytorch/pytorch.git
       - run: |
           cd pytorch
           pip install -r requirements.txt
@@ -33,6 +42,7 @@ jobs:
           cd pytorch-build
           cmake \
             -DBUILD_SHARED_LIBS:BOOL=ON \
+            -DCMAKE_CXX_STANDARD=20 \
             -DCMAKE_BUILD_TYPE:STRING=Release \
             -DBUILD_PYTHON=OFF \
             -DUSE_OPENMP=OFF \
@@ -45,8 +55,13 @@ jobs:
           cmake --build . --target install --parallel 8
       - name: Create archive
         run: |
-          zip -r libtorch-arm64-${{ github.event.inputs.branch }}.zip libtorch/
+          zip -r "libtorch-arm64-${PYTORCH_REF}.zip" libtorch/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: libtorch-arm64-${{ inputs.branch }}
+          path: libtorch-arm64-${{ inputs.branch }}.zip
       - uses: svenstaro/upload-release-action@v2
+        if: ${{ inputs.publish }}
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           file: libtorch-arm64-${{ github.event.inputs.branch }}.zip
