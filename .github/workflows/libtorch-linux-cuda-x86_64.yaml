@@ -72,7 +72,7 @@ jobs:
             -DMKL_THREADING=SEQ \
             -DCMAKE_INSTALL_PREFIX:PATH=../libtorch \
             ../pytorch
-          cmake --build . --target install --parallel 8 --config ${{ matrix.config }}
+          cmake --build . --target install --parallel 2 --config ${{ matrix.config }}
       - name: Create archive
         run: |
           zip -r libtorch-linux-cuda${{ matrix.cuda }}-${{ matrix.config }}-x86_64-${{ github.event.inputs.branch }}.zip libtorch/
