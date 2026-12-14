@@ -11,7 +11,7 @@ on:
 jobs:
   build:
     runs-on: ["macos-latest"]
-    timeout-minutes: 120
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v3
       - uses: actions/setup-python@v5
